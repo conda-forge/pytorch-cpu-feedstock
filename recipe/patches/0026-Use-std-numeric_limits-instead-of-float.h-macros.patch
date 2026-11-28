@@ -1,0 +1,154 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Mark Harfouche <mark.harfouche@gmail.com>
+Date: Sat, 28 Nov 2026 14:05:17 -0500
+Subject: [PATCH] Use std::numeric_limits instead of float.h macros on CPU
+ paths
+
+With clang/libc++ 22 and the MacOSX 27.2 SDK (osx-arm64), FLT_MAX and
+FLT_MANT_DIG are undeclared even when <cfloat> is included:
+
+  Distributions.cpp:553:55: error: use of undeclared identifier 'FLT_MANT_DIG'
+  int4mm_kernel.cpp:833:22: error: use of undeclared identifier 'FLT_MAX'
+
+clang 22 lets math.h include float.h with __need_infinity_nan to get only
+INFINITY/NAN (llvm/llvm-project#164348). libc++ 22 still wraps float.h
+with an include guard, so that partial include sets _LIBCPP_FLOAT_H and
+later <cfloat> includes do nothing (llvm/llvm-project#172539). libc++ 23
+removes its float.h (llvm/llvm-project#175849); 22.x was not fixed.
+
+Use std::numeric_limits<float> (same values) in the C++ sources built on
+osx-arm64 that relied on these macros.
+---
+ aten/src/ATen/native/Distributions.cpp        |  3 ++-
+ aten/src/ATen/native/cpu/int4mm_kernel.cpp    | 15 ++++++++-------
+ aten/src/ATen/native/kleidiai/kai_kernels.cpp | 14 +++++++-------
+ 3 files changed, 17 insertions(+), 15 deletions(-)
+
+diff --git a/aten/src/ATen/native/Distributions.cpp b/aten/src/ATen/native/Distributions.cpp
+index 4f6708e..3f6cab1 100644
+--- a/aten/src/ATen/native/Distributions.cpp
++++ b/aten/src/ATen/native/Distributions.cpp
+@@ -4,6 +4,7 @@
+ #include <ATen/TensorIterator.h>
+ #include <ATen/TensorOperators.h>
+ #include <c10/util/Exception.h>
++#include <limits>
+ #include <optional>
+ 
+ #include <ATen/CPUGeneratorImpl.h>
+@@ -550,7 +551,7 @@ Tensor _s_dirichlet_cpu(const Tensor& alpha, std::optional<Generator> gen) {
+ }
+ 
+ /* The largest consecutive integer representable in float32 (2^24) */
+-constexpr int64_t FLOAT32_MAX_CONSECUTIVE_INT = 1 << (FLT_MANT_DIG);
++constexpr int64_t FLOAT32_MAX_CONSECUTIVE_INT = int64_t{1} << std::numeric_limits<float>::digits;
+ 
+ Tensor& multinomial_out(const Tensor& self,
+     int64_t n_sample,
+diff --git a/aten/src/ATen/native/cpu/int4mm_kernel.cpp b/aten/src/ATen/native/cpu/int4mm_kernel.cpp
+index fe658d6..5e2fe36 100644
+--- a/aten/src/ATen/native/cpu/int4mm_kernel.cpp
++++ b/aten/src/ATen/native/cpu/int4mm_kernel.cpp
+@@ -9,6 +9,7 @@
+ #include <ATen/native/cpu/int_mm_kernel.h>
+ #include <ATen/native/cpu/utils.h>
+ #include <cmath>
++#include <limits>
+ #include <c10/util/Unroll.h>
+ #include <c10/util/bit_cast.h>
+ #include <c10/util/irange.h>
+@@ -830,7 +831,7 @@ static void ref_dyn_quant_matmul_4bit_channelwise_kernel_bf16(
+         for (size_t i = 0; i < M; ++i) {
+           const uint16_t* row_ptr = src_bf16 + i * K;
+           // find min/max
+-          float mn = FLT_MAX, mx = -FLT_MAX;
++          float mn = std::numeric_limits<float>::max(), mx = -std::numeric_limits<float>::max();
+           for (size_t j = 0; j < K; ++j) {
+             float v = cast_bf16_to_f32(row_ptr[j]);
+             mn = std::min(mn, v);
+@@ -999,8 +1000,8 @@ void ref_dyn_quant_matmul_4bit_channelwise_kernel(
+         for (size_t m_idx = 0; m_idx < m; ++m_idx) {
+           const float* src_ptr = lhs_f32 + m_idx * lhs_qa8dx_stride;
+ 
+-          float max0 = -FLT_MAX;
+-          float min0 = FLT_MAX;
++          float max0 = -std::numeric_limits<float>::max();
++          float min0 = std::numeric_limits<float>::max();
+ 
+           // Find min/max for each channel
+           for (size_t k_idx = 0; k_idx < k; ++k_idx) {
+@@ -1161,8 +1162,8 @@ void ref_dyn_quant_matmul_4bit_groupwise_kernel(
+     for (size_t row_idx = 0; row_idx < m; ++row_idx) {
+       const float* src_ptr = lhs_f32 + row_idx * k;
+ 
+-      float max0 = -FLT_MAX;
+-      float min0 = FLT_MAX;
++      float max0 = -std::numeric_limits<float>::max();
++      float min0 = std::numeric_limits<float>::max();
+ 
+       for (size_t k_idx = 0; k_idx < k; ++k_idx) {
+         const float src0_0 = src_ptr[k_idx];
+@@ -1359,12 +1360,12 @@ void dyn_quant_matmul_4bit_kernel(
+             ref_dyn_quant_matmul_4bit_channelwise_kernel(
+                 M, N, K,
+                 (float*)input, weights_4bit, weight_scales,
+-                (float*)dst, -FLT_MAX, FLT_MAX, (float*)bias_data);
++                (float*)dst, -std::numeric_limits<float>::max(), std::numeric_limits<float>::max(), (float*)bias_data);
+         } else if (!(block_size % 32) && !(K % block_size)) {
+             ref_dyn_quant_matmul_4bit_groupwise_kernel(
+                 M, N, K, block_size,
+                 (float*)input, weights_4bit, weight_scales,
+-                (float*)dst, -FLT_MAX, FLT_MAX, (float*)bias_data);
++                (float*)dst, -std::numeric_limits<float>::max(), std::numeric_limits<float>::max(), (float*)bias_data);
+         } else {
+             TORCH_CHECK(false, "Unsupported block size for FP32 fallback");
+         }
+diff --git a/aten/src/ATen/native/kleidiai/kai_kernels.cpp b/aten/src/ATen/native/kleidiai/kai_kernels.cpp
+index 632b49f..493a513 100644
+--- a/aten/src/ATen/native/kleidiai/kai_kernels.cpp
++++ b/aten/src/ATen/native/kleidiai/kai_kernels.cpp
+@@ -5,7 +5,7 @@
+ #include <ATen/Parallel.h>
+ 
+ #include <algorithm>
+-#include <cfloat>
++#include <limits>
+ #include <cmath>
+ #include <unordered_map>
+ #if AT_KLEIDIAI_ENABLED()
+@@ -216,8 +216,8 @@ static void kai_quant_pack_lhs_int4_mm_groupwise(
+         (float*)dst_ptr,
+         dst_stride,
+         dst_stride_col,
+-        -FLT_MAX,
+-        FLT_MAX);
++        -std::numeric_limits<float>::max(),
++        std::numeric_limits<float>::max());
+   };
+ 
+   at::parallel_for(
+@@ -325,8 +325,8 @@ static void kai_quant_pack_lhs_int4_mm_channelwise(
+         (float*)dst_ptr,
+         dst_stride,
+         dst_stride_col,
+-        -FLT_MAX,
+-        FLT_MAX);
++        -std::numeric_limits<float>::max(),
++        std::numeric_limits<float>::max());
+   };
+ 
+   at::parallel_for(
+@@ -434,8 +434,8 @@ static void kai_quant_pack_lhs_int4_mm_bf16_channelwise(
+         (uint16_t*)dst_ptr,
+         dst_stride,
+         element_size, // dst_stride_col
+-        -FLT_MAX,
+-        FLT_MAX);
++        -std::numeric_limits<float>::max(),
++        std::numeric_limits<float>::max());
+   };
+ 
+   at::parallel_for(
+-- 
+2.56.0
+
