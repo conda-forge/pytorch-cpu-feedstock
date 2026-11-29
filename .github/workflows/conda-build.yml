@@ -33,6 +33,8 @@ jobs:
           numpy pytest expecttest parameterized pip setuptools setuptools-scm
           ase h5py huggingface_hub ninja pandas pyarrow requests rich tqdm typer
           "typing_extensions>=4.0" "zarr<3"
+      - name: GELU probe
+        run: python debug_osx64/gelu_probe.py
       - name: Reproduce
         run: PREFIX="$CONDA_PREFIX" bash debug_osx64/repro.sh
 
