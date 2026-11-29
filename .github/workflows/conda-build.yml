@@ -84,10 +84,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {clang: 22, onednn: v3.13.3, patch: false}
-          - {clang: 21, onednn: v3.13.3, patch: false}
-          - {clang: 22, onednn: v3.13.3, patch: true}
-          - {clang: 22, onednn: v3.12, patch: false}
+          - {clang: 22, onednn: v3.12, patch: onednn-lower_bound-v3.12.patch}
     defaults:
       run:
         shell: bash -el {0}
@@ -103,7 +100,7 @@ jobs:
       - name: Build oneDNN (eltwise only, up to AVX2)
         run: |
           git clone -q --depth 1 -b ${{ matrix.onednn }} https://github.com/uxlfoundation/oneDNN "$RUNNER_TEMP/onednn"
-          if ${{ matrix.patch }}; then git -C "$RUNNER_TEMP/onednn" apply -v "$PWD/debug_osx64/onednn-lower_bound.patch"; fi
+          if [ -n "${{ matrix.patch }}" ]; then git -C "$RUNNER_TEMP/onednn" apply -v "$PWD/debug_osx64/${{ matrix.patch }}"; fi
           $CXX --version | head -1
           echo "CXXFLAGS=$CXXFLAGS"
           cmake -S "$RUNNER_TEMP/onednn" -B "$RUNNER_TEMP/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \

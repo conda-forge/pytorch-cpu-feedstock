@@ -1,0 +1,65 @@
+diff --git a/src/cpu/aarch64/injectors/jit_uni_eltwise_injector.hpp b/src/cpu/aarch64/injectors/jit_uni_eltwise_injector.hpp
+index 8286630..77528b5 100644
+--- a/src/cpu/aarch64/injectors/jit_uni_eltwise_injector.hpp
++++ b/src/cpu/aarch64/injectors/jit_uni_eltwise_injector.hpp
+@@ -346,8 +346,10 @@ private:
+         // assumption: all table entries sharing the same key also
+         // share their broadcast property
+         // TODO: enforce through data structure
+-        const auto it = entry_map_.find(key); // search an entry for a key
+-        assert(it != entry_map_.end());
++        // A key can have several entries. std::multimap::find() may return
++        // any of them, so use lower_bound() to get the first one.
++        const auto it = entry_map_.lower_bound(key);
++        assert(it != entry_map_.end() && it->first == key);
+         const auto &te = (*it).second;
+         const auto scale = te.bcast ? vlen : sizeof(table_entry_val_t);
+         return te.off + key_off_val_shift * scale;
+@@ -356,8 +358,10 @@ private:
+     TRegS table_val(key_t key, TRegS zreg, size_t key_off_val_shift = 0) {
+         // assumption: all table entries sharing the same key also
+         // share their broadcast property
+-        const auto it = entry_map_.find(key);
+-        assert(it != entry_map_.end());
++        // A key can have several entries. std::multimap::find() may return
++        // any of them, so use lower_bound() to get the first one.
++        const auto it = entry_map_.lower_bound(key);
++        assert(it != entry_map_.end() && it->first == key);
+         const auto &te = (*it).second;
+         const auto scale = te.bcast ? vlen : sizeof(table_entry_val_t);
+         const auto off = te.off + key_off_val_shift * scale;
+diff --git a/src/cpu/x64/injectors/jit_uni_eltwise_injector.cpp b/src/cpu/x64/injectors/jit_uni_eltwise_injector.cpp
+index dc4c4e3..5138566 100644
+--- a/src/cpu/x64/injectors/jit_uni_eltwise_injector.cpp
++++ b/src/cpu/x64/injectors/jit_uni_eltwise_injector.cpp
+@@ -1044,9 +1044,10 @@ void jit_uni_eltwise_injector_t<isa, Wmm>::log_compute_vector_fwd(
+             vlen_ / sizeof(float)); // equal to 2/3/4 for xmm/ymm/zmm
+     vec_shift(vmm_aux(1), vmm_aux(1), true, simd_w);
+ 
+-    const auto it = entry_map_.find(log_predefined_vals);
+-    if (it == entry_map_.end()) {
+-        assert(it != entry_map_.end());
++    // The key has several entries. Use lower_bound() to get the first one.
++    const auto it = entry_map_.lower_bound(log_predefined_vals);
++    if (it == entry_map_.end() || it->first != log_predefined_vals) {
++        assert(!"Non-existent key");
+         return;
+     }
+     const auto table_start_idx = (*it).second.off;
+diff --git a/src/cpu/x64/injectors/jit_uni_eltwise_injector.hpp b/src/cpu/x64/injectors/jit_uni_eltwise_injector.hpp
+index bf714b1..5d31ab2 100644
+--- a/src/cpu/x64/injectors/jit_uni_eltwise_injector.hpp
++++ b/src/cpu/x64/injectors/jit_uni_eltwise_injector.hpp
+@@ -331,8 +331,10 @@ private:
+         // assumption: all table entries sharing the same key also
+         // share their broadcast property
+         // TODO: enforce through data structure
+-        const auto it = entry_map_.find(key); // search an entry for a key
+-        if (it == entry_map_.end()) {
++        // A key can have several entries. std::multimap::find() may return
++        // any of them, so use lower_bound() to get the first one.
++        const auto it = entry_map_.lower_bound(key);
++        if (it == entry_map_.end() || it->first != key) {
+             assert(!"Non-existent key");
+             return 0;
+         }
