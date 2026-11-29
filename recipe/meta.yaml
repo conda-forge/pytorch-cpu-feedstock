@@ -106,6 +106,9 @@ build:
 {% else %}
   skip: true  # [is_rc]
 {% endif %}
+  # build 1 was rebuild to address a broken build for osx-64
+  # https://github.com/conda-forge/pytorch-cpu-feedstock/issues/569
+  skip: true  # [not (osx and x86_64)]
   string: cuda{{ cuda_compiler_version | replace('.', '') }}_{{ blas_impl }}_h{{ PKG_HASH }}_{{ build }}  # [cuda_compiler_version != "None"]
   string: cpu_{{ blas_impl }}_h{{ PKG_HASH }}_{{ build }}                                                 # [cuda_compiler_version == "None"]
   detect_binary_files_with_prefix: false
