@@ -1,6 +1,6 @@
 # if you wish to build release candidate number X, append the version string with "-rcX"
 {% set version = "2.15.0" %}
-{% set build = 0 %}
+{% set build = 1 %}
 
 # Use a higher build number for the CUDA variant, to ensure that it's
 # preferred by conda's solver, and it's preferentially
@@ -87,6 +87,14 @@ source:
       # by llvm/llvm-project#175849); not upstreamed to pytorch yet
       - patches/0026-Use-std-numeric_limits-instead-of-float.h-macros.patch
       - patches_submodules/tensorpipe/0001-switch-away-from-find_package-CUDA.patch
+      # libc++ 22's std::multimap::find() may return any entry of a key
+      # (https://github.com/llvm/llvm-project/issues/193311), so oneDNN's eltwise injectors
+      # read the wrong constants (wrong GELU on osx-64,
+      # https://github.com/conda-forge/pytorch-cpu-feedstock/issues/569);
+      # first reported in https://github.com/openvinotoolkit/openvino/issues/38448;
+      # backport of https://github.com/uxlfoundation/oneDNN/pull/6156,
+      # in oneDNN >=3.14 but not in the bundled 3.13.3
+      - patches_submodules/onednn/0001-cpu-injectors-use-lower_bound-for-table-lookups.patch
 
 build:
   number: {{ build }}
