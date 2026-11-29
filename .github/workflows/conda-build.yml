@@ -5,6 +5,7 @@ on: [push, pull_request]
 
 jobs:
   published:
+    if: false  # already answered, see PR description
     name: published ${{ matrix.label }}
     runs-on: macos-15-intel
     timeout-minutes: 90
@@ -39,6 +40,7 @@ jobs:
         run: PREFIX="$CONDA_PREFIX" bash debug_osx64/repro.sh
 
   vec-harness:
+    if: false  # already answered, see PR description
     name: Vectorized<float> harness, clang 21 vs 22
     runs-on: macos-15-intel
     timeout-minutes: 60
@@ -75,16 +77,17 @@ jobs:
           diff <(sed 's/^vec_probe:.*//' out21.txt) <(sed 's/^vec_probe:.*//' out22.txt) && echo "identical output bits" || echo "OUTPUT DIFFERS between clang 21 and 22"
 
   onednn-standalone:
-    name: oneDNN ${{ matrix.onednn }} gelu_erf, clang ${{ matrix.clang }}
+    name: oneDNN ${{ matrix.onednn }}${{ matrix.patch && ' +lower_bound' || '' }} gelu_erf, clang ${{ matrix.clang }}
     runs-on: macos-15-intel
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {clang: 22, onednn: v3.13.3}
-          - {clang: 21, onednn: v3.13.3}
-          - {clang: 22, onednn: v3.12.0}
+          - {clang: 22, onednn: v3.13.3, patch: false}
+          - {clang: 21, onednn: v3.13.3, patch: false}
+          - {clang: 22, onednn: v3.13.3, patch: true}
+          - {clang: 22, onednn: v3.12, patch: false}
     defaults:
       run:
         shell: bash -el {0}
@@ -100,6 +103,7 @@ jobs:
       - name: Build oneDNN (eltwise only, up to AVX2)
         run: |
           git clone -q --depth 1 -b ${{ matrix.onednn }} https://github.com/uxlfoundation/oneDNN "$RUNNER_TEMP/onednn"
+          if ${{ matrix.patch }}; then git -C "$RUNNER_TEMP/onednn" apply -v "$PWD/debug_osx64/onednn-lower_bound.patch"; fi
           $CXX --version | head -1
           echo "CXXFLAGS=$CXXFLAGS"
           cmake -S "$RUNNER_TEMP/onednn" -B "$RUNNER_TEMP/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
@@ -119,5 +123,5 @@ jobs:
           shasum -a 256 *.bin
       - uses: actions/upload-artifact@v4
         with:
-          name: jit-dump-onednn${{ matrix.onednn }}-clang${{ matrix.clang }}
+          name: jit-dump-onednn${{ matrix.onednn }}${{ matrix.patch && '-lower_bound' || '' }}-clang${{ matrix.clang }}
           path: dump/*.bin
