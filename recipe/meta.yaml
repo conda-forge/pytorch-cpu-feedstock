@@ -82,6 +82,14 @@ source:
       # 26.2 accept -std=metal4.0 but lack the accessors the Metal 4 kernels call
       - patches/0024-Probe-the-MPP-API-in-the-Metal-4.0-capability-check.patch
       - patches_submodules/tensorpipe/0001-switch-away-from-find_package-CUDA.patch
+      # libc++ 22's std::multimap::find() may return any entry of a key
+      # (https://github.com/llvm/llvm-project/issues/193311), so oneDNN's eltwise injectors
+      # read the wrong constants (wrong GELU on osx-64 once built with clang 22,
+      # https://github.com/conda-forge/pytorch-cpu-feedstock/issues/569);
+      # first reported in https://github.com/openvinotoolkit/openvino/issues/38448;
+      # backport of https://github.com/uxlfoundation/oneDNN/pull/6156,
+      # in oneDNN >=3.14 but not in the bundled 3.12
+      - patches_submodules/onednn/0001-cpu-injectors-use-lower_bound-for-table-lookups.patch
 
 build:
   number: {{ build }}
