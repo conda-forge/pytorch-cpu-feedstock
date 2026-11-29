@@ -1,15 +1,15 @@
-DOCKER_PLATFORM:
-- linux/amd64
+MACOSX_SDK_VERSION:
+- '15.5'
 blas_impl:
 - mkl
 c_compiler:
-- gcc
+- clang
 c_compiler_version:
-- '15'
+- '21'
 c_stdlib:
-- sysroot
+- macosx_deployment_target
 c_stdlib_version:
-- '2.17'
+- '12.0'
 channel_sources:
 - conda-forge
 channel_targets:
@@ -19,27 +19,19 @@ cuda_compiler:
 cuda_compiler_version:
 - None
 cxx_compiler:
-- gxx
+- clangxx
 cxx_compiler_version:
-- '15'
-docker_image:
-- quay.io/condaforge/linux-anvil-x86_64:alma10
+- '21'
 fmt:
 - '12.1'
 github_actions_labels:
-- depot-ubuntu-24.04-32
+- macos-15-intel
 is_rc:
 - 'False'
 libabseil:
 - '20260817'
-libblas:
-- 3.9.* *netlib
-libcblas:
-- 3.9.* *netlib
 libcudnn_dev:
 - '9'
-liblapack:
-- 3.9.* *netlib
 libmagma_devel:
 - 2.10.0
 libmagma_sparse:
@@ -48,12 +40,14 @@ libprotobuf:
 - 7.35.1
 libtorch:
 - '2.14'
+llvm_openmp:
+- '22'
+macos_machine:
+- x86_64-apple-darwin13.4.0
 mkl:
-- '2026'
+- '2023'
 mkl_devel:
-- '2026'
-nccl:
-- '2'
+- '2023'
 numpy:
 - '2'
 orc:
@@ -65,20 +59,14 @@ pin_run_as_build:
 pybind11_abi:
 - '12'
 python:
-- 3.11.* *_cpython
-- 3.12.* *_cpython
-- 3.13.* *_cp313
 - 3.14.* *_cp314
-- 3.15.* *_cp315
 pytorch:
 - '2.14'
 target_platform:
-- linux-64
+- osx-64
 zip_keys:
 - - c_compiler_version
   - cxx_compiler_version
-  - c_stdlib_version
-  - cuda_compiler_version
 - - channel_targets
   - is_rc
 zlib:
