@@ -73,3 +73,51 @@ jobs:
           done
           echo "==================== clang 21 vs 22 ===================="
           diff <(sed 's/^vec_probe:.*//' out21.txt) <(sed 's/^vec_probe:.*//' out22.txt) && echo "identical output bits" || echo "OUTPUT DIFFERS between clang 21 and 22"
+
+  onednn-standalone:
+    name: oneDNN ${{ matrix.onednn }} gelu_erf, clang ${{ matrix.clang }}
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {clang: 22, onednn: v3.13.3}
+          - {clang: 21, onednn: v3.13.3}
+          - {clang: 22, onednn: v3.12.0}
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          activate-environment: tc
+          conda-remove-defaults: true
+      - name: Toolchain
+        run: conda install -y -q -c conda-forge clangxx_osx-64=${{ matrix.clang }} cmake ninja
+      - name: Build oneDNN (eltwise only, up to AVX2)
+        run: |
+          git clone -q --depth 1 -b ${{ matrix.onednn }} https://github.com/uxlfoundation/oneDNN "$RUNNER_TEMP/onednn"
+          $CXX --version | head -1
+          echo "CXXFLAGS=$CXXFLAGS"
+          cmake -S "$RUNNER_TEMP/onednn" -B "$RUNNER_TEMP/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_SYSROOT="$(xcrun --sdk macosx --show-sdk-path)" \
+            -DONEDNN_CPU_RUNTIME=SEQ -DONEDNN_BUILD_TESTS=OFF -DONEDNN_BUILD_EXAMPLES=OFF \
+            -DONEDNN_BUILD_GRAPH=OFF -DONEDNN_ENABLE_PRIMITIVE="ELTWISE;REORDER" \
+            -DONEDNN_ENABLE_PRIMITIVE_CPU_ISA=AVX2 -DONEDNN_LIBRARY_TYPE=STATIC
+          ninja -C "$RUNNER_TEMP/build" -v > "$RUNNER_TEMP/ninja.log" 2>&1 || { tail -50 "$RUNNER_TEMP/ninja.log"; exit 1; }
+          grep -m1 "jit_uni_eltwise_injector.cpp" "$RUNNER_TEMP/ninja.log" || true
+      - name: Run gelu_erf
+        run: |
+          $CXX $CXXFLAGS -isysroot "$(xcrun --sdk macosx --show-sdk-path)" -std=c++17 -O2 \
+            -I"$RUNNER_TEMP/onednn/include" -I"$RUNNER_TEMP/build/include" debug_osx64/onednn_gelu.cpp \
+            "$RUNNER_TEMP/build/src/libdnnl.a" $LDFLAGS -o gelu
+          ONEDNN_MAX_CPU_ISA=AVX2 ./gelu
+          mkdir dump && cd dump && ONEDNN_MAX_CPU_ISA=AVX2 ONEDNN_JIT_DUMP=1 ../gelu > /dev/null
+          shasum -a 256 *.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jit-dump-onednn${{ matrix.onednn }}-clang${{ matrix.clang }}
+          path: dump/*.bin
