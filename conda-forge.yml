@@ -4,8 +4,6 @@ azure:
 bot:
   abi_migration_branches:
   - v2.14.x
-build_platform:
-  osx_64: osx_arm64
 conda_build:
   pkg_format: '2'
   zstd_compression_level: 22

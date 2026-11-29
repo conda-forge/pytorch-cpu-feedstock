@@ -24,13 +24,13 @@ zip_keys:
 blas_impl:
   - mkl                         # [x86_64]
   # deprioritized on windows, would be nice to have
-  - generic                     # [unix]
+  - generic                     # [unix and not (osx and x86_64)]
 
 # https://conda-forge.org/docs/reference/runners/
 github_actions_labels:
 - depot-ubuntu-24.04-32                     # [linux and x86_64]
 - depot-ubuntu-24.04-arm-32                 # [linux and aarch64]
-- namespace-profile-12cpu-on-osx-arm64      # [osx and x86_64]
+- macos-15-intel                           # [osx and x86_64]
 - blacksmith-12vcpu-macos-latest            # [osx and arm64]
 - namespace-profile-16cpu-4x-on-windows-64  # [win]
 
@@ -38,3 +38,17 @@ github_actions_labels:
 cuda_compiler_version:  # [win]
   - None                # [win]
   - 13.4                # [win]
+
+c_compiler_version:         # [osx and x86_64]
+  - 22                      # [osx and x86_64]
+  - 21                      # [osx and x86_64]
+cxx_compiler_version:       # [osx and x86_64]
+  - 22                      # [osx and x86_64]
+  - 21                      # [osx and x86_64]
+fortran_compiler_version:   # [osx and x86_64]
+  - 15                      # [osx and x86_64]
+  - 15                      # [osx and x86_64]
+python:                     # [osx and x86_64]
+  - 3.14.* *_cp314          # [osx and x86_64]
+is_python_min:              # [osx and x86_64]
+  - false                   # [osx and x86_64]

@@ -98,6 +98,7 @@ build:
 {% else %}
   skip: true  # [is_rc]
 {% endif %}
+  skip: true  # [not (osx and x86_64)]
   string: cuda{{ cuda_compiler_version | replace('.', '') }}_{{ blas_impl }}_h{{ PKG_HASH }}_{{ build }}  # [cuda_compiler_version != "None"]
   string: cpu_{{ blas_impl }}_h{{ PKG_HASH }}_{{ build }}                                                 # [cuda_compiler_version == "None"]
   detect_binary_files_with_prefix: false
@@ -132,7 +133,7 @@ requirements:
     - {{ compiler('cuda') }}                 # [cuda_compiler_version != "None"]
     - arm-variant * {{ arm_variant_type }}   # [linux and aarch64 and cuda_compiler_version != "None"]
     - libuv                     # [win]
-    - llvm-openmp
+    - llvm-openmp {{ c_compiler_version }}.*
     - cmake
     - ninja
     # Keep libprotobuf here so that a compatibile version
@@ -185,7 +186,7 @@ requirements:
     - onednn                # [not win]
     - libabseil
     - libprotobuf
-    - llvm-openmp
+    - llvm-openmp {{ c_compiler_version }}.*
     - sleef
     - libuv
     - pkg-config  # [unix]
@@ -338,7 +339,7 @@ outputs:
         - onednn                # [not win]
         - libabseil
         - libprotobuf
-        - llvm-openmp
+        - llvm-openmp {{ c_compiler_version }}.*
         - pybind11
         - pybind11-abi
         - eigen
@@ -432,8 +433,25 @@ outputs:
         - nvtx-c                    # [cuda_compiler_version != "None"]
         # not required upstream, but useful
         - pytest-timeout
+        # debug: torchani reproducer for #569
+        - ase
+        - h5py
+        - huggingface_hub
+        - ninja
+        - pandas
+        - pyarrow
+        - requests
+        - rich
+        - tqdm
+        - typer
+        - typing_extensions >=4.0
+        - zarr <3
+        - parameterized
+        - setuptools
+        - setuptools-scm
       files:
         - cmake_test/
+        - debug_osx64/
       source_files:
         # Only include the source_files if we are actually going to run the tests.
         - test
@@ -448,6 +466,7 @@ outputs:
         # We have had issues with openmp .dylibs being doubly loaded in certain cases. These two tests catch the (observed) issue
         - python -c "import torch; import numpy"
         - python -c "import numpy; import torch"
+        - bash debug_osx64/repro.sh
         - python -c "import numpy as np;import torch;x = torch.tensor([2], dtype=torch.complex128);res = torch.dot(x, x); assert res.real == 4.0, res"
         # distributed support is enabled by default on linux; for mac, we enable it manually in build.sh
         - python -c "import torch; assert torch.distributed.is_available()"         # [linux or osx]
