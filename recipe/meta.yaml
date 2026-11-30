@@ -1,6 +1,6 @@
 # if you wish to build release candidate number X, append the version string with "-rcX"
 {% set version = "2.14.1" %}
-{% set build = 4 %}
+{% set build = 5 %}
 
 # Use a higher build number for the CUDA variant, to ensure that it's
 # preferred by conda's solver, and it's preferentially
@@ -82,6 +82,14 @@ source:
       # 26.2 accept -std=metal4.0 but lack the accessors the Metal 4 kernels call
       - patches/0024-Probe-the-MPP-API-in-the-Metal-4.0-capability-check.patch
       - patches_submodules/tensorpipe/0001-switch-away-from-find_package-CUDA.patch
+      # libc++ 22's std::multimap::find() may return any entry of a key
+      # (https://github.com/llvm/llvm-project/issues/193311), so oneDNN's eltwise injectors
+      # read the wrong constants (wrong GELU on osx-64 once built with clang 22,
+      # https://github.com/conda-forge/pytorch-cpu-feedstock/issues/569);
+      # first reported in https://github.com/openvinotoolkit/openvino/issues/38448;
+      # backport of https://github.com/uxlfoundation/oneDNN/pull/6156,
+      # in oneDNN >=3.14 but not in the bundled 3.12
+      - patches_submodules/onednn/0001-cpu-injectors-use-lower_bound-for-table-lookups.patch
 
 build:
   number: {{ build }}
@@ -237,13 +245,15 @@ test:
     ]
     %}
     {% for each_lib in torch_libs %}
-    - test -f $PREFIX/lib/lib{{ each_lib }}.so              # [linux]
-    - test -f $PREFIX/lib/lib{{ each_lib }}.dylib           # [osx]
+    - test -x $PREFIX/lib/lib{{ each_lib }}.so              # [linux]
+    - test -x $PREFIX/lib/lib{{ each_lib }}.dylib           # [osx]
     - if not exist %LIBRARY_BIN%\{{ each_lib }}.dll exit 1  # [win]
     {% if each_lib != "torch_global_deps" %}
     - if not exist %LIBRARY_LIB%\{{ each_lib }}.lib exit 1  # [win]
     {% endif %}
     {% endfor %}
+
+    - test -x $PREFIX/bin/torch_shm_manager                 # [unix]
 
     # the Metal 4 kernels, which need a recent Xcode on the build machine
     - otool -l $PREFIX/lib/libtorch_cpu.dylib | grep -q 'sectname metal_40'  # [osx and arm64]

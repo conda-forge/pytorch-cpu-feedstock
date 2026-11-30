@@ -5,7 +5,7 @@ blas_impl:
 c_compiler:
 - clang
 c_compiler_version:
-- '21'
+- '22'
 c_stdlib:
 - macosx_deployment_target
 c_stdlib_version:
@@ -21,7 +21,7 @@ cuda_compiler_version:
 cxx_compiler:
 - clangxx
 cxx_compiler_version:
-- '21'
+- '22'
 fmt:
 - '12.1'
 github_actions_labels:
@@ -47,7 +47,7 @@ libprotobuf:
 libtorch:
 - '2.14'
 llvm_openmp:
-- '21'
+- '22'
 macos_machine:
 - arm64-apple-darwin20.0.0
 mkl:
