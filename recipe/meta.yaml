@@ -1,6 +1,6 @@
 # if you wish to build release candidate number X, append the version string with "-rcX"
 {% set version = "2.14.1" %}
-{% set build = 4 %}
+{% set build = 5 %}
 
 # Use a higher build number for the CUDA variant, to ensure that it's
 # preferred by conda's solver, and it's preferentially
@@ -245,13 +245,15 @@ test:
     ]
     %}
     {% for each_lib in torch_libs %}
-    - test -f $PREFIX/lib/lib{{ each_lib }}.so              # [linux]
-    - test -f $PREFIX/lib/lib{{ each_lib }}.dylib           # [osx]
+    - test -x $PREFIX/lib/lib{{ each_lib }}.so              # [linux]
+    - test -x $PREFIX/lib/lib{{ each_lib }}.dylib           # [osx]
     - if not exist %LIBRARY_BIN%\{{ each_lib }}.dll exit 1  # [win]
     {% if each_lib != "torch_global_deps" %}
     - if not exist %LIBRARY_LIB%\{{ each_lib }}.lib exit 1  # [win]
     {% endif %}
     {% endfor %}
+
+    - test -x $PREFIX/bin/torch_shm_manager                 # [unix]
 
     # the Metal 4 kernels, which need a recent Xcode on the build machine
     - otool -l $PREFIX/lib/libtorch_cpu.dylib | grep -q 'sectname metal_40'  # [osx and arm64]
