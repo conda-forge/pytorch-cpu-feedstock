@@ -330,7 +330,9 @@ case ${PKG_NAME} in
     fi
 
     mkdir _libtorch
-    python -m zipfile -e *.whl _libtorch/
+    # `python -m zipfile -e` drops the unix modes stored in the wheel (exec bits of bin/ and lib/);
+    # `cmake -E tar` reads zip through libarchive and restores them, without a new dependency
+    (cd _libtorch && cmake -E tar xf ../*.whl)
     mv _libtorch/torch/bin/* ${PREFIX}/bin/
     mv _libtorch/torch/lib/* ${PREFIX}/lib/
     # need to merge these now because we're using system pybind11, meaning the destination directory is not empty
