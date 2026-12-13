@@ -1,6 +1,6 @@
 # if you wish to build release candidate number X, append the version string with "-rcX"
 {% set version = "2.14.1" %}
-{% set build = 5 %}
+{% set build = 6 %}
 
 # Use a higher build number for the CUDA variant, to ensure that it's
 # preferred by conda's solver, and it's preferentially
@@ -59,9 +59,9 @@ source:
       # macros.h build strings, so the Windows (MSVC) build of caffe2/core/common.cc
       # doesn't choke on backslash paths -> C4129/C2065 'EHsc'
       - patches/0016-Escape-backslashes-quotes-in-macros.h-build-strings-.patch
-      # support the cuDSS 0.8 API (new cudssDataType_t enum + offsetType arg in
-      # cudssMatrixCreateCsr) so we can build against libcudss >=0.8; upstreamable
-      - patches/0017-Update-cuDSS-matrix-create-calls-for-cuDSS-0.8-API.patch
+      # backport https://github.com/pytorch/pytorch/pull/205615: cuDSS 0.8/1.0 API, and a
+      # null rowEnd, without which torch.sparse.spsolve fails on CUDA (#578)
+      - patches/0017-CUDA-Sparse-Fix-cuDSS-CSR-descriptor-in-torch.sparse.patch
       # Handlers.cpp uses std::unordered_map / std::vector without including them;
       # fails to compile on osx-arm64 metal builds (from AnacondaRecipes)
       - patches/0018-Add-missing-includes-in-c10d-control_plane-Handlers..patch
