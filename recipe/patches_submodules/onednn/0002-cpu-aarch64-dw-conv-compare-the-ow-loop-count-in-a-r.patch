@@ -1,0 +1,34 @@
+From 20caa4559a16e65cb648abbddc5cc32579cf421e Mon Sep 17 00:00:00 2001
+From: Jeongseok Lee <jeongseok@meta.com>
+Date: Sun, 13 Dec 2026 15:32:14 -0800
+Subject: [PATCH] cpu: aarch64: dw conv: compare the ow loop count in a
+ register
+
+jit_uni_dw_conv_fwd_kernel_f32_t::ow_loop() ends its main loop with
+cmp(reg_oi, n_oi), where n_oi = ow / ur_w. AArch64 CMP (immediate)
+encodes only 12 bits, so xbyak_aarch64 throws "illegal immediate
+parameter (range error)" once n_oi > 4095, i.e. ow > 32767 on sve_128
+(ur_w = 8) or ow > 16383 on sve_256 (ur_w = 4). PyTorch hits this in
+F.conv1d with groups > 1 on long inputs.
+
+Load n_oi into a register before the compare.
+---
+ .../mkl-dnn/src/cpu/aarch64/jit_uni_dw_conv_kernel_f32.cpp   | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/third_party/ideep/mkl-dnn/src/cpu/aarch64/jit_uni_dw_conv_kernel_f32.cpp b/third_party/ideep/mkl-dnn/src/cpu/aarch64/jit_uni_dw_conv_kernel_f32.cpp
+index 198f1f7..3373f1a 100644
+--- a/third_party/ideep/mkl-dnn/src/cpu/aarch64/jit_uni_dw_conv_kernel_f32.cpp
++++ b/third_party/ideep/mkl-dnn/src/cpu/aarch64/jit_uni_dw_conv_kernel_f32.cpp
+@@ -347,7 +347,10 @@ void jit_uni_dw_conv_fwd_kernel_f32_t<isa>::ow_loop(int ur_ch_blocks) {
+                     add_imm(reg_output, reg_output, out_shift, reg_tmp_imm);
+ 
+                     add(reg_oi, reg_oi, 1);
+-                    cmp(reg_oi, n_oi);
++                    // CMP (immediate) encodes only 12 bits, and n_oi exceeds 4095
++                    // for wide inputs (e.g. ow > 32767 with ur_w = 8 on sve_128).
++                    mov_imm(reg_tmp_imm, n_oi);
++                    cmp(reg_oi, reg_tmp_imm);
+                     b(LT, ow_loop_label);
+                 }
+             }

@@ -95,6 +95,9 @@ source:
       # backport of https://github.com/uxlfoundation/oneDNN/pull/6156,
       # in oneDNN >=3.14 but not in the bundled 3.13.3
       - patches_submodules/onednn/0001-cpu-injectors-use-lower_bound-for-table-lookups.patch
+      # the aarch64 depthwise conv compared its ow loop count as a 12-bit immediate, so
+      # conv1d with groups > 1 threw on long inputs on SVE CPUs (#554); not upstreamed yet
+      - patches_submodules/onednn/0002-cpu-aarch64-dw-conv-compare-the-ow-loop-count-in-a-r.patch
 
 build:
   number: {{ build }}
@@ -466,6 +469,9 @@ outputs:
         # https://github.com/conda-forge/pytorch-cpu-feedstock/issues/556
         - python -c "import torch, torch.nn.functional as F; q = torch.randn(1, 8, 1024, 64, device='mps', dtype=torch.bfloat16); F.scaled_dot_product_attention(q, q, q); torch.mps.synchronize()"  # [osx and arm64]
         - python -c "import torch; a = torch.randn(256, 256, device='mps'); torch.linalg.solve(a @ a.T + 256 * torch.eye(256, device='mps'), a); torch.mps.synchronize()"  # [osx and arm64]
+        # depthwise conv1d threw in oneDNN on SVE CPUs for long inputs, see
+        # https://github.com/conda-forge/pytorch-cpu-feedstock/issues/554
+        - python -c "import torch, torch.nn.functional as F; x = torch.rand(1, 2, 44103); w = torch.rand(2, 1, 4); torch.testing.assert_close(F.conv1d(x, w, groups=2), F.conv1d(x.double(), w.double(), groups=2).float(), atol=1e-4, rtol=1e-4)"  # [aarch64]
         - python -c "import torch; assert torch.backends.cuda.is_built()"           # [cuda_compiler_version != "None"]
         - python -c "import torch; assert torch.backends.cudnn.is_available()"      # [cuda_compiler_version != "None"]
         - python -c "import torch; assert torch.backends.cudnn.enabled"             # [cuda_compiler_version != "None"]
