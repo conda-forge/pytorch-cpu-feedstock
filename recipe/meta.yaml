@@ -1,7 +1,6 @@
 # if you wish to build release candidate number X, append the version string with "-rcX"
 {% set version = "2.15.0" %}
 {% set build = 4 %}
-{% set aarch64_only = build == 4 %}
 
 # Use a higher build number for the CUDA variant, to ensure that it's
 # preferred by conda's solver, and it's preferentially
@@ -109,11 +108,6 @@ build:
   skip: true  # [not is_rc]
 {% else %}
   skip: true  # [is_rc]
-{% endif %}
-{% if aarch64_only %}
-  # build 4 only rebuilds linux-aarch64, for the depthwise conv1d fix on SVE CPUs
-  # https://github.com/conda-forge/pytorch-cpu-feedstock/issues/554
-  skip: true  # [not (linux and aarch64)]
 {% endif %}
   string: cuda{{ cuda_compiler_version | replace('.', '') }}_{{ blas_impl }}_h{{ PKG_HASH }}_{{ build }}  # [cuda_compiler_version != "None"]
   string: cpu_{{ blas_impl }}_h{{ PKG_HASH }}_{{ build }}                                                 # [cuda_compiler_version == "None"]
