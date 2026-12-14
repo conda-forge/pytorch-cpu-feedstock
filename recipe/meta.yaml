@@ -96,7 +96,8 @@ source:
       # in oneDNN >=3.14 but not in the bundled 3.13.3
       - patches_submodules/onednn/0001-cpu-injectors-use-lower_bound-for-table-lookups.patch
       # the aarch64 depthwise conv compared its ow loop count as a 12-bit immediate, so
-      # conv1d with groups > 1 threw on long inputs on SVE CPUs (#554); not upstreamed yet
+      # conv1d with groups > 1 threw on long inputs on SVE CPUs (#554); proposed upstream in
+      # https://github.com/uxlfoundation/oneDNN/pull/6817, drop once the bundled oneDNN has it
       - patches_submodules/onednn/0002-cpu-aarch64-dw-conv-compare-the-ow-loop-count-in-a-r.patch
 
 build:
