@@ -171,10 +171,16 @@ case "$blas_impl" in
 esac
 
 if [[ "$PKG_NAME" == "pytorch" ]]; then
+  # Minor version of the python that libtorch was built with, see meta.yaml
+  if [[ "$target_platform" == "linux-riscv64" ]]; then
+    libtorch_py_minor=14
+  else
+    libtorch_py_minor=12
+  fi
   # Trick Cmake into thinking python hasn't changed
-  sed "s/3\.12/$PY_VER/g" build/CMakeCache.txt.orig > build/CMakeCache.txt
-  sed -i.bak "s/3;12/${PY_VER%.*};${PY_VER#*.}/g" build/CMakeCache.txt
-  sed -i.bak "s/cpython-312/cpython-${PY_VER%.*}${PY_VER#*.}/g" build/CMakeCache.txt
+  sed "s/3\.${libtorch_py_minor}/$PY_VER/g" build/CMakeCache.txt.orig > build/CMakeCache.txt
+  sed -i.bak "s/3;${libtorch_py_minor}/${PY_VER%.*};${PY_VER#*.}/g" build/CMakeCache.txt
+  sed -i.bak "s/cpython-3${libtorch_py_minor}/cpython-${PY_VER%.*}${PY_VER#*.}/g" build/CMakeCache.txt
 fi
 
 # MacOS build is simple, and will not be for CUDA
