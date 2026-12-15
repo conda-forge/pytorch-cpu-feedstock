@@ -142,6 +142,18 @@ jobs:
             resize_partitions: False
             runs_on: ['depot-ubuntu-24.04-arm-32']
             tools_install_dir: ~/miniforge3
+          - CONFIG: linux_riscv64_channel_targetsconda-forge_mainis_rcFalse
+            DOCKER_IMAGE: quay.io/condaforge/linux-anvil-x86_64:alma10
+            STORE_BUILD_ARTIFACTS: False
+            UPLOAD_PACKAGES: True
+            build_workspace_dir: build_artifacts
+            docker_run_args: 
+            free_disk_space: skip
+            os: ubuntu
+            pagefile_size: 0
+            resize_partitions: False
+            runs_on: ['ubuntu-latest']
+            tools_install_dir: ~/miniforge3
           - CONFIG: osx_64_blas_implgenericchannel_targetsconda-forge_mainis_rcFalse
             STORE_BUILD_ARTIFACTS: False
             UPLOAD_PACKAGES: True
