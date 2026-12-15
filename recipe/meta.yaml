@@ -134,10 +134,9 @@ requirements:
   # Keep this list synchronized (except for python*, numpy*) in outputs
   # We use python to build libtorch as well because it is easier
   build:
-    # When you change 3.12 here, change it in build.sh/bld.bat as well
+    # When you change 3.14 here, change it in build.sh/bld.bat as well
     # (conda-forge has no python <3.14 for riscv64)
-    - python 3.12                            # [build_platform != target_platform and not riscv64]
-    - python 3.14                            # [build_platform != target_platform and riscv64]
+    - python 3.14                            # [build_platform != target_platform]
     - cross-python_{{ target_platform }}     # [build_platform != target_platform]
     - numpy  *                               # [build_platform != target_platform]
     - {{ stdlib('c') }}
@@ -184,8 +183,7 @@ requirements:
     - nvtx-c
     {% endif %}
     # other requirements
-    - python 3.12           # [not riscv64]
-    - python 3.14           # [riscv64]
+    - python 3.14
     - numpy *
     - pip
     - scikit-build-core
