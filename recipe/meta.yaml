@@ -186,6 +186,8 @@ requirements:
     - python 3.14
     - numpy *
     - pip
+    # used by bld.bat to unpack the libtorch wheel; pip only pulls it in for python <3.13
+    - wheel       # [win]
     - scikit-build-core
     - pyyaml
     - requests
