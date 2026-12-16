@@ -510,8 +510,6 @@ outputs:
         # tests torch.compile; avoid on aarch because it adds >4h in test runtime in emulation;
         # they add a lot of runtime (15->60min on windows), so run them for only one python version
         {% set tests = tests ~ " test/inductor/test_torchinductor.py" %}    # [py==312 and not (aarch64 or osx)]
-        # riscv64 is tested in emulation, so run only a small subset
-        {% set tests = "test/test_torch.py" %}    # [riscv64]
 
         {% set skips = "(TestTorch and test_print)" %}
         # downloads a legacy module from download.pytorch.org; fails on network/SSL flakes
@@ -554,14 +552,14 @@ outputs:
         # timeouts and failures on aarch, see https://github.com/conda-forge/pytorch-cpu-feedstock/pull/298#issuecomment-2555888508
         {% set skips = skips ~ " or test_pynode_destruction_deadlock" %}                # [aarch64]
         {% set skips = skips ~ " or (TestLinalgCPU and test_cholesky_cpu_float32)" %}   # [aarch64]
-        {% set skips = skips ~ " or (TestLinalgCPU and test_pca_lowrank_cpu)" %}        # [aarch64]
-        {% set skips = skips ~ " or (TestLinalgCPU and test_svd_lowrank_cpu)" %}        # [aarch64]
+        {% set skips = skips ~ " or (TestLinalgCPU and test_pca_lowrank_cpu)" %}        # [aarch64 or riscv64]
+        {% set skips = skips ~ " or (TestLinalgCPU and test_svd_lowrank_cpu)" %}        # [aarch64 or riscv64]
         {% set skips = skips ~ " or (TestMkldnnCPU and test_lstm_cpu)" %}               # [aarch64]
         # very long-running tests in emulation
-        {% set skips = skips ~ " or test_eigh_lwork_lapack" %}                          # [aarch64]
-        {% set skips = skips ~ " or test_gradgrad_nn_LSTM" %}                           # [aarch64]
-        {% set skips = skips ~ " or test_grad_nn_Transformer" %}                        # [aarch64]
-        {% set skips = skips ~ " or test_inverse_errors_large" %}                       # [aarch64]
+        {% set skips = skips ~ " or test_eigh_lwork_lapack" %}                          # [aarch64 or riscv64]
+        {% set skips = skips ~ " or test_gradgrad_nn_LSTM" %}                           # [aarch64 or riscv64]
+        {% set skips = skips ~ " or test_grad_nn_Transformer" %}                        # [aarch64 or riscv64]
+        {% set skips = skips ~ " or test_inverse_errors_large" %}                       # [aarch64 or riscv64]
         {% set skips = skips ~ " or (TestXNNPACKConv1dTransformPass and test_conv1d_basic)" %}  # [aarch64]
         # gross cholesky reconstruction error on aarch64 (openblas/QEMU), like test_cholesky_cpu_float32 above
         {% set skips = skips ~ " or (TestLinalgCPU and test_cholesky_upper_reconstructs_cpu_float32)" %}  # [aarch64]
@@ -694,8 +692,10 @@ outputs:
         # aarch64 (emulation?)
         {% set skips = skips ~ " or (test_linalg and TestGroupedMMCPU and test_grouped_gemm_strided)" %}  # [aarch64]
         {% set skips = skips ~ " or (test_mkldnn and TestMkldnn and float16)" %}  # [aarch64]
-        {% set skips = skips ~ " or (test_mkldnn and TestMkldnn and test_lstm)" %}  # [aarch64]
+        {% set skips = skips ~ " or (test_mkldnn and TestMkldnn and test_lstm)" %}  # [aarch64 or riscv64]
         {% set skips = skips ~ " or (test_mkldnn and TestMkldnn and test_fb_fc_packed)" %}  # [aarch64]
+        # runs into timeouts on riscv64 (emulation?)
+        {% set skips = skips ~ " or test_linalg_matrix_exp_perverse_nan_values" %}  # [riscv64]
         # test helper loses NaN payloads on riscv64, see https://github.com/pytorch/pytorch/pull/193334
         {% set skips = skips ~ " or test_bytes_to_scalar_cpu_float32 or test_bytes_to_scalar_cpu_complex64" %}  # [riscv64]
 
