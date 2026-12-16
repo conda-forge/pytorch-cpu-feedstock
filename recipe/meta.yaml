@@ -688,6 +688,8 @@ outputs:
         {% set skips = skips ~ " or (test_mkldnn and TestMkldnn and float16)" %}  # [aarch64]
         {% set skips = skips ~ " or (test_mkldnn and TestMkldnn and test_lstm)" %}  # [aarch64]
         {% set skips = skips ~ " or (test_mkldnn and TestMkldnn and test_fb_fc_packed)" %}  # [aarch64]
+        # test helper loses NaN payloads on riscv64, see https://github.com/pytorch/pytorch/pull/193334
+        {% set skips = skips ~ " or test_bytes_to_scalar_cpu_float32 or test_bytes_to_scalar_cpu_complex64" %}  # [riscv64]
 
         - export OMP_NUM_THREADS=4      # [unix]
         - export ONEDNN_VERBOSE=all     # [unix]
