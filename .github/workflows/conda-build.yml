@@ -32,7 +32,7 @@ jobs:
             os: ubuntu
             pagefile_size: 0
             resize_partitions: False
-            runs_on: ['ubuntu-latest']
+            runs_on: ['depot-ubuntu-24.04-32']
             tools_install_dir: ~/miniforge3
     steps:
 
