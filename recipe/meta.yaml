@@ -87,6 +87,9 @@ source:
       # guard breaks clang's __need_infinity_nan (llvm/llvm-project#172539, fixed in libc++ 23
       # by llvm/llvm-project#175849); not upstreamed to pytorch yet
       - patches/0026-Use-std-numeric_limits-instead-of-float.h-macros.patch
+      # riscv64 exceeds the x86_64-calibrated cap (426 > 384); proposed upstream in
+      # https://github.com/pytorch/pytorch/pull/194691 (closed unmerged)
+      - patches/0027-Raise-linear_cross_entropy-input-grad-ULP-cap-on-ris.patch
       - patches_submodules/tensorpipe/0001-switch-away-from-find_package-CUDA.patch
       # libc++ 22's std::multimap::find() may return any entry of a key
       # (https://github.com/llvm/llvm-project/issues/193311), so oneDNN's eltwise injectors
