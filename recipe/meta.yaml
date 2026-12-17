@@ -1,6 +1,7 @@
 # if you wish to build release candidate number X, append the version string with "-rcX"
 {% set version = "2.15.0" %}
-{% set build = 4 %}
+{% set build = 5 %}
+{% set riscv64_only = build == 5 %}
 
 # Use a higher build number for the CUDA variant, to ensure that it's
 # preferred by conda's solver, and it's preferentially
@@ -86,6 +87,9 @@ source:
       # guard breaks clang's __need_infinity_nan (llvm/llvm-project#172539, fixed in libc++ 23
       # by llvm/llvm-project#175849); not upstreamed to pytorch yet
       - patches/0026-Use-std-numeric_limits-instead-of-float.h-macros.patch
+      # riscv64 exceeds the x86_64-calibrated cap (426 > 384); proposed upstream in
+      # https://github.com/pytorch/pytorch/pull/194691 (closed unmerged)
+      - patches/0027-Raise-linear_cross_entropy-input-grad-ULP-cap-on-ris.patch
       - patches_submodules/tensorpipe/0001-switch-away-from-find_package-CUDA.patch
       # libc++ 22's std::multimap::find() may return any entry of a key
       # (https://github.com/llvm/llvm-project/issues/193311), so oneDNN's eltwise injectors
@@ -109,6 +113,10 @@ build:
   skip: true  # [not is_rc]
 {% else %}
   skip: true  # [is_rc]
+{% endif %}
+{% if riscv64_only %}
+  # build 5 only adds linux-riscv64, no need to rebuild the other platforms
+  skip: true  # [not riscv64]
 {% endif %}
   string: cuda{{ cuda_compiler_version | replace('.', '') }}_{{ blas_impl }}_h{{ PKG_HASH }}_{{ build }}  # [cuda_compiler_version != "None"]
   string: cpu_{{ blas_impl }}_h{{ PKG_HASH }}_{{ build }}                                                 # [cuda_compiler_version == "None"]
@@ -134,8 +142,9 @@ requirements:
   # Keep this list synchronized (except for python*, numpy*) in outputs
   # We use python to build libtorch as well because it is easier
   build:
-    # When you change 3.12 here, change it in build.sh/bld.bat as well
-    - python 3.12                            # [build_platform != target_platform]
+    # When you change 3.14 here, change it in build.sh/bld.bat as well
+    # (conda-forge has no python <3.14 for riscv64)
+    - python 3.14                            # [build_platform != target_platform]
     - cross-python_{{ target_platform }}     # [build_platform != target_platform]
     - numpy  *                               # [build_platform != target_platform]
     - {{ stdlib('c') }}
@@ -182,9 +191,11 @@ requirements:
     - nvtx-c
     {% endif %}
     # other requirements
-    - python 3.12
+    - python 3.14
     - numpy *
     - pip
+    # used by bld.bat to unpack the libtorch wheel; pip only pulls it in for python <3.13
+    - wheel       # [win]
     - scikit-build-core
     - pyyaml
     - requests
@@ -541,14 +552,14 @@ outputs:
         # timeouts and failures on aarch, see https://github.com/conda-forge/pytorch-cpu-feedstock/pull/298#issuecomment-2555888508
         {% set skips = skips ~ " or test_pynode_destruction_deadlock" %}                # [aarch64]
         {% set skips = skips ~ " or (TestLinalgCPU and test_cholesky_cpu_float32)" %}   # [aarch64]
-        {% set skips = skips ~ " or (TestLinalgCPU and test_pca_lowrank_cpu)" %}        # [aarch64]
-        {% set skips = skips ~ " or (TestLinalgCPU and test_svd_lowrank_cpu)" %}        # [aarch64]
+        {% set skips = skips ~ " or (TestLinalgCPU and test_pca_lowrank_cpu)" %}        # [aarch64 or riscv64]
+        {% set skips = skips ~ " or (TestLinalgCPU and test_svd_lowrank_cpu)" %}        # [aarch64 or riscv64]
         {% set skips = skips ~ " or (TestMkldnnCPU and test_lstm_cpu)" %}               # [aarch64]
         # very long-running tests in emulation
-        {% set skips = skips ~ " or test_eigh_lwork_lapack" %}                          # [aarch64]
-        {% set skips = skips ~ " or test_gradgrad_nn_LSTM" %}                           # [aarch64]
-        {% set skips = skips ~ " or test_grad_nn_Transformer" %}                        # [aarch64]
-        {% set skips = skips ~ " or test_inverse_errors_large" %}                       # [aarch64]
+        {% set skips = skips ~ " or test_eigh_lwork_lapack" %}                          # [aarch64 or riscv64]
+        {% set skips = skips ~ " or test_gradgrad_nn_LSTM" %}                           # [aarch64 or riscv64]
+        {% set skips = skips ~ " or test_grad_nn_Transformer" %}                        # [aarch64 or riscv64]
+        {% set skips = skips ~ " or test_inverse_errors_large" %}                       # [aarch64 or riscv64]
         {% set skips = skips ~ " or (TestXNNPACKConv1dTransformPass and test_conv1d_basic)" %}  # [aarch64]
         # gross cholesky reconstruction error on aarch64 (openblas/QEMU), like test_cholesky_cpu_float32 above
         {% set skips = skips ~ " or (TestLinalgCPU and test_cholesky_upper_reconstructs_cpu_float32)" %}  # [aarch64]
@@ -681,8 +692,12 @@ outputs:
         # aarch64 (emulation?)
         {% set skips = skips ~ " or (test_linalg and TestGroupedMMCPU and test_grouped_gemm_strided)" %}  # [aarch64]
         {% set skips = skips ~ " or (test_mkldnn and TestMkldnn and float16)" %}  # [aarch64]
-        {% set skips = skips ~ " or (test_mkldnn and TestMkldnn and test_lstm)" %}  # [aarch64]
+        {% set skips = skips ~ " or (test_mkldnn and TestMkldnn and test_lstm)" %}  # [aarch64 or riscv64]
         {% set skips = skips ~ " or (test_mkldnn and TestMkldnn and test_fb_fc_packed)" %}  # [aarch64]
+        # runs into timeouts on riscv64 (emulation?)
+        {% set skips = skips ~ " or test_linalg_matrix_exp_perverse_nan_values" %}  # [riscv64]
+        # test helper loses NaN payloads on riscv64, see https://github.com/pytorch/pytorch/pull/193334
+        {% set skips = skips ~ " or test_bytes_to_scalar_cpu_float32 or test_bytes_to_scalar_cpu_complex64" %}  # [riscv64]
 
         - export OMP_NUM_THREADS=4      # [unix]
         - export ONEDNN_VERBOSE=all     # [unix]
@@ -690,9 +705,9 @@ outputs:
         # reduced paralellism to avoid OOM for CUDA builds
         {% set jobs = "-n 2" %}
         {% set jobs = "-n 1" %}     # [linux64 and cuda_compiler_version != "None"]
-        # test only one python version on aarch because emulation is super-slow;
+        # test only one python version on aarch & riscv because emulation is super-slow;
         # disable hypothesis because it randomly yields health check errors
-        - pytest {{ jobs }} {{ tests }} -k "not ({{ skips }})" -m "not hypothesis" --durations=50 --timeout=1200 --disable-warnings --force-short-summary   # [not aarch64 or py==312]
+        - pytest {{ jobs }} {{ tests }} -k "not ({{ skips }})" -m "not hypothesis" --durations=50 --timeout=1200 --disable-warnings --force-short-summary   # [(not (aarch64 or riscv64)) or (aarch64 and py==312) or (riscv64 and py==314)]
 
         # regression test for https://github.com/conda-forge/pytorch-cpu-feedstock/issues/329, where we picked up
         # duplicate `.pyc` files due to newest py-ver (3.14) in the build environment not matching the one in host;

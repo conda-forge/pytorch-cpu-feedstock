@@ -15,7 +15,7 @@ export PACKAGE_TYPE=conda
 
 # The compiler activation embeds ${PKG_NAME} into -fdebug-prefix-map; keep the flags
 # identical to the libtorch stage, otherwise ninja recompiles all of libtorch as soon
-# as the first non-3.12 python output reconfigures CMake.
+# as the first non-3.14 python output reconfigures CMake.
 if [[ "$PKG_NAME" == "pytorch" ]]; then
   for var in CFLAGS CXXFLAGS DEBUG_CFLAGS DEBUG_CXXFLAGS; do
     [[ -n "${!var:-}" ]] || continue
@@ -172,9 +172,9 @@ esac
 
 if [[ "$PKG_NAME" == "pytorch" ]]; then
   # Trick Cmake into thinking python hasn't changed
-  sed "s/3\.12/$PY_VER/g" build/CMakeCache.txt.orig > build/CMakeCache.txt
-  sed -i.bak "s/3;12/${PY_VER%.*};${PY_VER#*.}/g" build/CMakeCache.txt
-  sed -i.bak "s/cpython-312/cpython-${PY_VER%.*}${PY_VER#*.}/g" build/CMakeCache.txt
+  sed "s/3\.14/$PY_VER/g" build/CMakeCache.txt.orig > build/CMakeCache.txt
+  sed -i.bak "s/3;14/${PY_VER%.*};${PY_VER#*.}/g" build/CMakeCache.txt
+  sed -i.bak "s/cpython-314/cpython-${PY_VER%.*}${PY_VER#*.}/g" build/CMakeCache.txt
 fi
 
 # MacOS build is simple, and will not be for CUDA

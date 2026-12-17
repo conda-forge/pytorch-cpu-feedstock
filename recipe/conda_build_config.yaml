@@ -29,6 +29,7 @@ blas_impl:
 # https://conda-forge.org/docs/reference/runners/
 github_actions_labels:
 - depot-ubuntu-24.04-32                     # [linux and x86_64]
+- depot-ubuntu-24.04-32                     # [linux and riscv64]
 - depot-ubuntu-24.04-arm-32                 # [linux and aarch64]
 - namespace-profile-12cpu-on-osx-arm64      # [osx and x86_64]
 - blacksmith-12vcpu-macos-latest            # [osx and arm64]
