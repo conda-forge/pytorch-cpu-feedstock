@@ -154,7 +154,6 @@ requirements:
     # Keep libprotobuf here so that a compatibile version
     # of protobuf is installed between build and host
     - libprotobuf
-    - protobuf
     - make      # [linux]
     - ccache    # [win]
     - m2-sed    # [win]
@@ -313,7 +312,6 @@ outputs:
         # Keep libprotobuf here so that a compatibile version
         # of protobuf is installed between build and host
         - libprotobuf
-        - protobuf
         - make      # [linux]
         - ccache    # [win]
         - m2-sed    # [win]
