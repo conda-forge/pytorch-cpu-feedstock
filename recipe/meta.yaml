@@ -1,7 +1,6 @@
 # if you wish to build release candidate number X, append the version string with "-rcX"
 {% set version = "2.15.0" %}
-{% set build = 5 %}
-{% set riscv64_only = build == 5 %}
+{% set build = 6 %}
 
 # Use a higher build number for the CUDA variant, to ensure that it's
 # preferred by conda's solver, and it's preferentially
@@ -114,10 +113,6 @@ build:
 {% else %}
   skip: true  # [is_rc]
 {% endif %}
-{% if riscv64_only %}
-  # build 5 only adds linux-riscv64, no need to rebuild the other platforms
-  skip: true  # [not riscv64]
-{% endif %}
   string: cuda{{ cuda_compiler_version | replace('.', '') }}_{{ blas_impl }}_h{{ PKG_HASH }}_{{ build }}  # [cuda_compiler_version != "None"]
   string: cpu_{{ blas_impl }}_h{{ PKG_HASH }}_{{ build }}                                                 # [cuda_compiler_version == "None"]
   detect_binary_files_with_prefix: false
@@ -159,7 +154,6 @@ requirements:
     # Keep libprotobuf here so that a compatibile version
     # of protobuf is installed between build and host
     - libprotobuf
-    - protobuf
     - make      # [linux]
     - ccache    # [win]
     - m2-sed    # [win]
@@ -318,7 +312,6 @@ outputs:
         # Keep libprotobuf here so that a compatibile version
         # of protobuf is installed between build and host
         - libprotobuf
-        - protobuf
         - make      # [linux]
         - ccache    # [win]
         - m2-sed    # [win]
