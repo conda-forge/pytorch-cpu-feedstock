@@ -65,6 +65,7 @@ pybind11_abi:
 python:
 - 3.14.* *_cp314
 - 3.15.* *_cp315
+- 3.15.* *_cp315t
 pytorch:
 - '2.14'
 target_platform:
