@@ -288,6 +288,7 @@ test:
     - test -f $PREFIX/share/cmake/Torch/TorchConfig.cmake                       # [linux]
     - if not exist %LIBRARY_PREFIX%\share\cmake\Torch\TorchConfig.cmake exit 1  # [win]
 
+    - find $PREFIX/bin -type f -links +1 -exec sh -c 'cp -p "$1" "$1.tmp" && mv -f "$1.tmp" "$1"' _ {} \;  # [osx]
     # test integrity of CMake metadata
     - cd cmake_test
     - cmake -GNinja $CMAKE_ARGS .   # [unix]
@@ -469,6 +470,7 @@ outputs:
         - test
         - tools
       commands:
+        - find $PREFIX/bin -type f -links +1 -exec sh -c 'cp -p "$1" "$1.tmp" && mv -f "$1.tmp" "$1"' _ {} \;  # [osx]
         # Run pip check so as to ensure that all pytorch packages are installed
         # https://github.com/conda-forge/pytorch-cpu-feedstock/issues/24
         - pip check
