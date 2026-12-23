@@ -118,6 +118,10 @@ if [[ "${target_platform}" != "${build_platform}" ]]; then
     sed -i.bak \
         "s,IMPORTED_LOCATION_RELEASE .*/bin/protoc,IMPORTED_LOCATION_RELEASE \"${BUILD_PREFIX}/bin/protoc," \
         ${PREFIX}/lib/cmake/protobuf/protobuf-targets-release.cmake
+    # Let CMake run the python in $PREFIX to identify it (version, ABI, free-threading).
+    # In our cross builds that python runs on the build machine, so the "emulator" is
+    # just `env`; policy CMP0190=NEW makes FindPython use it instead of skipping the check.
+    CMAKE_ARGS+=" -DCMAKE_POLICY_DEFAULT_CMP0190=NEW -DCMAKE_CROSSCOMPILING_EMULATOR=env"
 fi
 
 # I don't know where this folder comes from, but it's interfering with the build in osx-64
