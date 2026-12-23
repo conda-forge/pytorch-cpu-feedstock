@@ -19,6 +19,7 @@ if(WITH_TORCH_PYTHON)
   endif()
   find_library(torch_python NAMES torch_python HINTS ${libtorch_base_path}/lib/ REQUIRED)
 
+  set(Python3_FIND_ABI ANY ANY ANY ANY)
   find_package(Python3 REQUIRED COMPONENTS Interpreter Development)
   find_package(pybind11 CONFIG REQUIRED)
 
