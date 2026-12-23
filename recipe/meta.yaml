@@ -89,6 +89,15 @@ source:
       # riscv64 exceeds the x86_64-calibrated cap (426 > 384); proposed upstream in
       # https://github.com/pytorch/pytorch/pull/194691 (closed unmerged)
       - patches/0027-Raise-linear_cross_entropy-input-grad-ULP-cap-on-ris.patch
+      # not reported upstream; related, but not an exact match:
+      # https://github.com/pytorch/pytorch/issues/209007
+      # sys.abiflags added to the cache folder name (no effect on Windows):
+      # https://github.com/pytorch/pytorch/pull/136890
+      # https://github.com/python/cpython/issues/127405
+      # other reports about the shared cache folder:
+      # https://github.com/pytorch/pytorch/issues/51892
+      # https://github.com/pytorch/pytorch/issues/68905
+      - patches/0028-cpp_extension-separate-the-free-threaded-JIT-cache-o.patch
       - patches_submodules/tensorpipe/0001-switch-away-from-find_package-CUDA.patch
       # libc++ 22's std::multimap::find() may return any entry of a key
       # (https://github.com/llvm/llvm-project/issues/193311), so oneDNN's eltwise injectors
