@@ -98,6 +98,9 @@ source:
       # https://github.com/pytorch/pytorch/issues/51892
       # https://github.com/pytorch/pytorch/issues/68905
       - patches/0028-cpp_extension-separate-the-free-threaded-JIT-cache-o.patch
+      # backport https://github.com/pytorch/pytorch/pull/209103
+      # for https://github.com/pytorch/pytorch/issues/209007
+      - patches/0029-Windows-Define-Py_GIL_DISABLED-when-compiling-for-a-.patch
       - patches_submodules/tensorpipe/0001-switch-away-from-find_package-CUDA.patch
       # libc++ 22's std::multimap::find() may return any entry of a key
       # (https://github.com/llvm/llvm-project/issues/193311), so oneDNN's eltwise injectors
