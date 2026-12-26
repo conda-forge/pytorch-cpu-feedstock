@@ -6,6 +6,11 @@ echo "#########################################################################"
 echo "Building ${PKG_NAME} (py: ${PY_VER}) using BLAS implementation $blas_impl"
 echo "#########################################################################"
 
+# https://github.com/conda-forge/cmake-feedstock/issues/230
+if [[ "$(uname)" == "Darwin" ]]; then
+    find "${BUILD_PREFIX}"/bin -type f -links +1 -exec sh -c 'cp -p "$1" "$1.tmp" && mv -f "$1.tmp" "$1"' _ {} \;
+fi
+
 # This is used to detect if it's in the process of building pytorch
 export IN_PYTORCH_BUILD=1
 
@@ -118,6 +123,10 @@ if [[ "${target_platform}" != "${build_platform}" ]]; then
     sed -i.bak \
         "s,IMPORTED_LOCATION_RELEASE .*/bin/protoc,IMPORTED_LOCATION_RELEASE \"${BUILD_PREFIX}/bin/protoc," \
         ${PREFIX}/lib/cmake/protobuf/protobuf-targets-release.cmake
+    # Let CMake run the python in $PREFIX to identify it (version, ABI, free-threading).
+    # In our cross builds that python runs on the build machine, so the "emulator" is
+    # just `env`; policy CMP0190=NEW makes FindPython use it instead of skipping the check.
+    CMAKE_ARGS+=" -DCMAKE_POLICY_DEFAULT_CMP0190=NEW -DCMAKE_CROSSCOMPILING_EMULATOR=env"
 fi
 
 # I don't know where this folder comes from, but it's interfering with the build in osx-64

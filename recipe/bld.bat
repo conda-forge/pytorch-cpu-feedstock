@@ -80,6 +80,11 @@ if "%PKG_NAME%" == "pytorch" (
   sed -i "s#numpy\\\\core\\\\include#numpy\\\\_core\\\\include#g" build/CMakeCache.txt
   if !ERRORLEVEL! neq 0 exit 1
 
+  @REM The cache also records that libtorch's python has the GIL, so FindPython would
+  @REM reject a free-threaded python. Configure from scratch for those.
+  python -c "import sysconfig; raise SystemExit(bool(sysconfig.get_config_var('Py_GIL_DISABLED')))"
+  if !ERRORLEVEL! neq 0 del build\CMakeCache.txt
+
 ) else (
   @REM For the main script we just build a wheel for so that the C++/CUDA
   @REM parts are built. Then they are reused in each python version.

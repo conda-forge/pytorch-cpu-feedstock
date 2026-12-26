@@ -1,0 +1,58 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Mark Harfouche <mark.harfouche@gmail.com>
+Date: Wed, 23 Dec 2026 17:03:21 -0500
+Subject: [PATCH] cpp_extension: separate the free-threaded JIT cache on
+ Windows
+
+_get_build_directory() uses sys.abiflags to keep the extensions of
+free-threaded and GIL-enabled interpreters apart, but on Windows it does
+not contain the 't'. Both interpreters then share one directory, and
+load() returns an extension linked against the other python DLL:
+
+  ImportError: DLL load failed while importing ...: The specified module
+  could not be found.
+
+We found no upstream report of this exact problem. The closest is
+
+  https://github.com/pytorch/pytorch/issues/209007
+  https://github.com/pytorch/pytorch/pull/209103
+
+which is not an exact match: it is about Py_GIL_DISABLED missing from the
+compiler command line on Windows. It also describes the two interpreters
+sharing Inductor's cache, but neither the issue nor the PR changes the
+cpp_extension directory fixed here.
+
+Where the directory name comes from:
+  https://github.com/pytorch/pytorch/pull/60592 (python and CUDA version,
+    for https://github.com/pytorch/pytorch/issues/55267)
+  https://github.com/pytorch/pytorch/pull/136890 (sys.abiflags, to keep
+    normal, debug and free-threaded builds apart)
+
+Other reports about sharing this directory between environments:
+  https://github.com/pytorch/pytorch/issues/51892
+  https://github.com/pytorch/pytorch/issues/68905
+
+sys.abiflags on Windows:
+  https://github.com/python/cpython/issues/127405 (closed without setting it)
+  https://github.com/python/cpython/pull/131799 (sysconfig ABIFLAGS)
+  https://github.com/python/cpython/issues/133143 (sys.abi_info, python 3.15)
+---
+ torch/utils/cpp_extension.py | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/torch/utils/cpp_extension.py b/torch/utils/cpp_extension.py
+index 4bda78b..2535ca1 100644
+--- a/torch/utils/cpp_extension.py
++++ b/torch/utils/cpp_extension.py
+@@ -2904,6 +2904,8 @@ def _get_build_directory(name: str, verbose: bool) -> str:
+         else:
+             accelerator_str = 'cpu'
+         python_version = f'py{sys.version_info.major}{sys.version_info.minor}{getattr(sys, "abiflags", "")}'
++        if IS_WINDOWS and sysconfig.get_config_var("Py_GIL_DISABLED") and not python_version.endswith("t"):
++            python_version += "t"
+         build_folder = f'{python_version}_{accelerator_str}'
+ 
+         root_extensions_directory = os.path.join(
+-- 
+2.56.0
+
